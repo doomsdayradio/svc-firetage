@@ -5,6 +5,31 @@ const audit = require('../docs/recherche-2026-10-08.json');
 const { holidaysForYear } = require('../apps/feiertage.cjs');
 const ICAL = require('ical.js');
 const { buildCalendar } = require('../scripts/export-ical.cjs');
+const { doomsdayForEvent } = require('../apps/doomsday.cjs');
+
+test('all fixed and moving events have reproducible, separate radio moderation fields', () => {
+  const fixed = calendar.tage.flatMap(day => day.ereignisse);
+  const moving = [...holidaysForYear(2026).values()].flat();
+  assert.equal(fixed.length, 907);
+  assert.equal(moving.length, 21);
+  for (const event of [...fixed, ...moving]) {
+    assert.deepEqual(event.doomsday, doomsdayForEvent(event), event.titel);
+    for (const field of ['relevanz', 'moderation', 'hoererfrage', 'ueberleitung', 'redaktionshinweis']) {
+      assert.equal(typeof event.doomsday[field], 'string');
+      assert(event.doomsday[field].trim(), `${event.titel}: ${field}`);
+    }
+    assert(event.doomsday.moderation.includes(event.titel));
+    assert(event.doomsday.lore_bezug.length > 0);
+    assert(event.doomsday.lore_bezug.every(source => /^lore\/content\/story\/.+\.md$/.test(source)));
+  }
+});
+
+test('remembrance does not turn real victims into fictional factions', () => {
+  const event = calendar.tage.find(day => day.datum === '01-27').ereignisse.find(event => /Holocaust/.test(event.titel));
+  assert(event);
+  assert(!/Maker|Retros|Messingmarkt|Wasteland/.test(event.doomsday.moderation));
+  assert.match(event.doomsday.redaktionshinweis, /Keine Opferwitze/);
+});
 
 test('all 366 valid month-day keys are unique, ordered and complete', () => {
   const expected = [];

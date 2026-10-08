@@ -2,6 +2,8 @@
   "name": "svc-firetage",
   "private": true,
   "scripts": {
+    "build": "npm run build:feiertage && node scripts/build-site.cjs",
+    "enrich:doomsday": "node scripts/enrich-doomsday.cjs",
     "export:ical": "node scripts/export-ical.cjs",
     "build:feiertage": "esbuild apps/feiertage.cjs --bundle --format=iife --global-name=Feiertage --minify --legal-comments=linked --outfile=apps/feiertage.js && node -e \"require('node:fs').copyFileSync('node_modules/date-easter/LICENSE', 'apps/date-easter.LICENSE')\"",
     "test": "npm run test:data && npm run test:calendar",

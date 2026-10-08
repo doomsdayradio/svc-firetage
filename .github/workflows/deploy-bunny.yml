@@ -1,0 +1,97 @@
+name: Firetage auf Bunny S3 veröffentlichen
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-firetage-bunny
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  BUNNY_STORAGE_ENDPOINT: ${{ vars.BUNNY_STORAGE_ENDPOINT }}
+  BUNNY_STORAGE_ZONE: ${{ vars.BUNNY_STORAGE_ZONE }}
+  BUNNY_STORAGE_PASSWORD: ${{ secrets.BUNNY_STORAGE_PASSWORD }}
+  BUNNY_PATH: firetage
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v5
+
+      - name: Node.js einrichten
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Abhängigkeiten installieren
+        run: npm ci
+
+      - name: Daten prüfen und Website bauen
+        run: |
+          npm run test:data
+          npm run build
+
+      - name: Browser installieren
+        run: npx playwright install --with-deps chromium
+
+      - name: Veröffentlichte Verzeichnisstruktur testen
+        env:
+          CALENDAR_URL: http://127.0.0.1:8087/firetage/
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8087 --bind 127.0.0.1 --directory dist &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
+          curl --fail --silent --retry 10 --retry-connrefused --retry-delay 1 "$CALENDAR_URL" > /dev/null
+          npm run test:calendar
+
+      - name: Erforderliche Bunny-Konfiguration prüfen
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in BUNNY_STORAGE_ENDPOINT BUNNY_STORAGE_ZONE BUNNY_STORAGE_PASSWORD; do
+            if [ -z "${!name:-}" ]; then
+              echo "GitHub-Variable oder Secret fehlt: ${name}" >&2
+              exit 1
+            fi
+          done
+
+      - name: Website über Bunny S3 hochladen
+        env:
+          AWS_ACCESS_KEY_ID: ${{ vars.BUNNY_STORAGE_ZONE }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BUNNY_STORAGE_PASSWORD }}
+          AWS_DEFAULT_REGION: de
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws s3 sync dist/firetage/ "s3://${BUNNY_STORAGE_ZONE}/${BUNNY_PATH}/" \
+            --endpoint-url "${BUNNY_STORAGE_ENDPOINT}"
+
+      - name: Bunny-CDN-Cache leeren
+        env:
+          BUNNY_PULL_ZONE_ID: ${{ vars.BUNNY_PULL_ZONE_ID }}
+          BUNNY_API_KEY: ${{ secrets.BUNNY_API_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${BUNNY_PULL_ZONE_ID:-}" ] || [ -z "${BUNNY_API_KEY:-}" ]; then
+            echo "Optionale CDN-Secrets fehlen; Cache-Löschung übersprungen."
+            exit 0
+          fi
+          curl --fail --silent --show-error --request POST \
+            --header "AccessKey: ${BUNNY_API_KEY}" \
+            "https://api.bunny.net/pullzone/${BUNNY_PULL_ZONE_ID}/purgeCache"
+
+      - name: Veröffentlichung zusammenfassen
+        run: |
+          echo "Bunny-Pfad: ${BUNNY_PATH}/" >> "$GITHUB_STEP_SUMMARY"
+          echo "Commit: ${GITHUB_SHA}" >> "$GITHUB_STEP_SUMMARY"

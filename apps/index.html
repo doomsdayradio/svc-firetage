@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#196449">
-  <title>Aktionstage | Monatskalender</title>
+  <meta name="calendar-data" id="calendar-data" content="../aktionstage.json">
+  <title>Firetage | Doomsday Radio</title>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
     :root { --paper: #f6f7f5; --ink: #202923; --muted: #647168; --line: #dce3dd; --green: #196449; --light: #e9f3ed; --red: #b84542; }
@@ -30,7 +31,7 @@
     .today-button { height: 40px; padding: 0 16px; color: var(--green); font-weight: 700; }
     select, input { height: 40px; border: 1px solid var(--line); border-radius: 6px; background: white; padding: 0 10px; }
     input { width: 90px; }
-    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 28px; align-items: start; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 28px; align-items: start; }
     .calendar { background: white; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
     .weekdays, .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
     .weekdays { border-bottom: 1px solid var(--line); background: #f0f3f0; }
@@ -55,6 +56,11 @@
     .event h3 { font: 700 17px/1.4 'Manrope', sans-serif; margin: 0 0 9px; overflow-wrap: anywhere; }
     .event p { line-height: 1.65; margin: 8px 0; }
     .event .metadata { color: var(--muted); font-size: 12px; }
+    .moderation { margin-top: 16px; overflow-wrap: anywhere; }
+    .moderation summary { cursor: pointer; color: var(--green); font-weight: 700; padding: 8px 0; }
+    .moderation h4 { font-size: 13px; margin: 18px 0 5px; }
+    .moderation .spoken { border-left: 3px solid var(--green); padding-left: 12px; }
+    .editorial { color: var(--muted); font-size: 12px; }
     .event a { color: var(--green); font-size: 12px; text-underline-offset: 3px; margin-right: 12px; display: inline-block; }
     footer { display: flex; flex-wrap: wrap; gap: 12px 24px; color: var(--muted); font-size: 12px; margin-top: 22px; }
     .legend { display: flex; align-items: center; gap: 7px; }
@@ -73,7 +79,7 @@
   </style>
 </head>
 <body>
-  <header><div class="masthead"><div class="brand-mark" aria-hidden="true">A.</div><div><h1>Aktionstage</h1><p class="subtitle">Feiertage, Gedenktage &amp; kleine Anlässe</p></div><div class="today-label" id="today-label"></div></div></header>
+  <header><div class="masthead"><div class="brand-mark" aria-hidden="true">F.</div><div><h1>Firetage</h1><p class="subtitle">Doomsday Radio · Feiertage &amp; Gedenktage</p></div><div class="today-label" id="today-label"></div></div></header>
   <main>
     <div class="toolbar">
       <div><h2 id="month-heading"></h2><p class="month-summary" id="month-summary" aria-live="polite"></p></div>
@@ -148,6 +154,21 @@
         const article = document.createElement('article');
         article.className = 'event';
         article.append(textNode('h3', event.titel), textNode('p', event.beschreibung), textNode('p', `${event.einordnung} · ${event.geltungsbereich}`, 'metadata'));
+        if (event.doomsday) {
+          const details = document.createElement('details');
+          details.className = 'moderation';
+          details.append(textNode('summary', 'Doomsday & Radiomoderation'));
+          for (const [field, label, className] of [
+            ['relevanz', 'Doomsday-Bezug · Fiktion', ''],
+            ['moderation', 'Anmoderation', 'spoken'],
+            ['hoererfrage', 'Hörerfrage', ''],
+            ['ueberleitung', 'Zur Musik', ''],
+            ['redaktionshinweis', 'Redaktion · nicht vorlesen', 'editorial']
+          ]) {
+            details.append(textNode('h4', label), textNode('p', event.doomsday[field], className));
+          }
+          article.append(details);
+        }
         container.append(article);
       });
       if (!events.length) container.append(textNode('p', 'Keine Aktionstage für diesen Tag hinterlegt.'));
@@ -230,7 +251,7 @@
     });
     async function load() {
       try {
-        const response = await fetch('../aktionstage.json');
+        const response = await fetch(new URL(element('calendar-data').content, document.baseURI));
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await response.json();
         eventMap = new Map(data.tage.map(day => [day.datum, day.ereignisse]));

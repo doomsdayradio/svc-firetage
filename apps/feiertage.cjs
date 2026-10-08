@@ -1,4 +1,5 @@
 const { gregorianEaster } = require('date-easter');
+const { doomsdayForEvent } = require('./doomsday.cjs');
 
 const chineseCalendar = new Intl.DateTimeFormat('en-u-ca-chinese', {
   timeZone: 'Asia/Shanghai', month: 'numeric', day: 'numeric'
@@ -18,10 +19,11 @@ function holidaysForYear(year) {
     if (date.getUTCFullYear() !== year) return;
     const key = `${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`;
     const entries = events.get(key) || [];
-    entries.push({
+    const event = {
       titel: title, beschreibung: description, einordnung: classification,
       geltungsbereich: scope, quellen: [`https://de.wikipedia.org/wiki/${article}`]
-    });
+    };
+    entries.push({ ...event, doomsday: doomsdayForEvent(event) });
     events.set(key, entries);
   };
   const easter = gregorianEaster(year);

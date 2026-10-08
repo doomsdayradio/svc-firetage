@@ -59,7 +59,7 @@ test('Christmas and New Year traditions have prominent titles and short explanat
     await expect(event).toHaveCount(1);
     await expect(event).toContainText(explanation);
     await expect(event.locator('a')).toHaveCount(0);
-    await expect(event).not.toContainText('Quelle');
+    await expect(event.locator(':scope > p')).not.toContainText(['Quelle']);
   }
 });
 
@@ -143,4 +143,35 @@ test('load errors are visible', async ({ page }) => {
   await page.reload();
   await expect(page.getByRole('alert')).toContainText('konnten nicht geladen werden');
   await expect(page.locator('#layout')).toBeHidden();
+});
+
+test('fixed and moving events expose moderation separately from factual descriptions', async ({ page }) => {
+  await chooseYear(page, 2026);
+  for (const [month, day, title] of [['0', '1', 'Neujahr'], ['3', '5', 'Ostersonntag']]) {
+    await page.getByLabel('Monat', { exact: true }).selectOption(month);
+    await page.locator(`.day[data-day="${day}"]`).click();
+    const event = page.locator('#events .event').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
+    const moderation = event.locator('.moderation');
+    await expect(moderation).not.toHaveAttribute('open');
+    await moderation.locator('summary').click();
+    await expect(moderation.locator('.spoken')).toBeVisible();
+    await expect(moderation.locator('.spoken')).toContainText(title);
+    await expect(moderation).toContainText('Hörerfrage');
+    await expect(moderation).toContainText('Redaktion · nicht vorlesen');
+    await expect(moderation).toContainText('Doomsday-Bezug · Fiktion');
+    await expect(event.locator('a')).toHaveCount(0);
+  }
+});
+
+test('open moderation fits desktop and mobile without overflow', async ({ page }, testInfo) => {
+  await chooseYear(page, 2026);
+  await page.getByLabel('Monat', { exact: true }).selectOption('0');
+  await page.locator('.day[data-day="1"]').click();
+  await page.locator('.moderation summary').first().click();
+  for (const [name, width, height] of [['desktop', 1440, 1000], ['mobile', 375, 812]]) {
+    await page.setViewportSize({ width, height });
+    await expect(page.locator('.spoken').first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath(`${name}.png`), fullPage: true });
+  }
 });

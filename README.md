@@ -1,6 +1,7 @@
 # svc-firetage
 
-Statischer, deutschsprachiger Monatskalender aus `aktionstage.json`.
+**Firetage** ist der statische, deutschsprachige Monatskalender von Doomsday Radio
+aus `aktionstage.json`, vorgesehen für `https://doomsday.radio/firetage/`.
 Beim Öffnen ist der heutige Tag ausgewählt und fokussiert. Navigation über
 Monatspfeile, Monatsauswahl und Jahresfeld (1 bis 9999); **Heute** kehrt zum
 aktuellen Datum zurück. Die Tagesdetails enthalten alle Anlässe mit Beschreibung
@@ -10,6 +11,85 @@ Die Pfeiltasten bewegen die Auswahl im Kalender.
 Feste Termine werden anhand von `MM-DD` jedes Jahr wiederholt, auch im Jahr
 2222. Der 29. Februar erscheint nur in gregorianischen Schaltjahren.
 Bewegliche Feste werden für das ausgewählte Jahr neu berechnet.
+
+## Doomsday-Bezug und Radiomoderation
+
+Alle **907 festen Ereignisse** enthalten zusätzlich ein eigenes `doomsday`-Objekt.
+Sachbeschreibung, Datum, regionale Einordnung, Quellen und Reihenfolge bleiben
+unverändert. Die **21 beweglichen Feste** erhalten dieselben Felder bei ihrer
+Berechnung für das ausgewählte Jahr.
+
+| Feld | Inhalt |
+| --- | --- |
+| `relevanz` | Kommentar zum Doomsday-Bezug; Fiktion ist ausdrücklich gekennzeichnet |
+| `moderation` | Vorlesbarer Einstieg mit Anlass, Kurzbeschreibung und thematischer Brücke |
+| `hoererfrage` | Frage für einen Gesprächs- oder Hörerimpuls |
+| `ueberleitung` | Übergang zum nächsten Musikstück |
+| `redaktionshinweis` | Interne Prüf- und Tonalitätshinweise, nicht zum Vorlesen |
+| `lore_bezug` | Verwendete kanonische Markdown-Pfade im gemeinsamen Workspace |
+
+Die Tagesdetails zeigen diese Texte unter **Doomsday & Radiomoderation**.
+Sachliche Beschreibung und Moderation sind getrennt; Quellenlinks werden weiterhin
+nicht angezeigt. Der iCalendar-Export enthält weiterhin nur die Sachdetails.
+
+Die Anreicherung ist deterministisch und verwendet 21 Themenprofile sowie gezielte
+Titelregeln. Sie ist **keine vollständige manuelle Einzelredaktion**. Historische
+Gedenktage, Gesundheit, Religion und Teilhabe erhalten Schutzregeln: keine
+Opferwitze, Fraktionsvergleiche realer Menschen oder medizinischen Ratschläge.
+Angaben und regionale Geltung vor Ausstrahlung anhand der Ereignisquellen prüfen.
+
+Gelesene und verwendete Lore-Grundlagen im Nachbar-Repository `lore`:
+
+- `content/story/Kanon/index.md`: Welt, Versorgung, Erinnerung und Funkraum.
+- `content/story/Radio/index.md`: Kultur und menschliche Stimmen im Äther.
+- `content/story/Gruppen/Maker/index.md`: Reparatur und geteiltes Wissen.
+- `content/story/Gruppen/Orden/retros.md`: Saatgut, einfache Landwirtschaft und Routinen.
+- `content/story/Orte/Handelsposten/Messingmarkt-9.md`: Handel und Teilelager.
+
+Die browserfähige Textlogik liegt in [apps/doomsday.cjs](apps/doomsday.cjs).
+Nach redaktionellen Änderungen mit `npm run enrich:doomsday` das JSON neu erzeugen
+und mit `npm run build` das Browser-Bündel aktualisieren. Der Generator benötigt
+das Nachbar-Repository `../lore` zur Prüfung seiner Kanonpfade; der Website-Build
+und die GitHub Action benötigen es nicht. `node scripts/enrich-doomsday.cjs --check`
+prüft die Übereinstimmung; `--audit` zeigt die Profilentscheidung je Ereignis.
+
+## Veröffentlichung unter firetage
+
+[Die GitHub Action](.github/workflows/deploy-bunny.yml) startet bei Push auf `main`
+oder manuell über `workflow_dispatch`. Sie verwendet denselben Bunny-S3-Ablauf wie
+die bestehenden Site-/Lore-Workflows: Installation, Datenprüfung, Build,
+Browserprüfung und anschließend `aws s3 sync`.
+
+Erforderliche GitHub-Konfiguration im **svc-firetage-Repository**:
+
+- Variable `BUNNY_STORAGE_ENDPOINT`: vorhandener S3-Endpunkt.
+- Variable `BUNNY_STORAGE_ZONE`: vorhandene Storage-Zone, zugleich Access-Key-ID.
+- Secret `BUNNY_STORAGE_PASSWORD`: Passwort der Storage-Zone.
+- Optional `BUNNY_PULL_ZONE_ID` (Variable) und `BUNNY_API_KEY` (Secret) für die
+  Cache-Leerung der gesamten Pull-Zone, wie im bestehenden Site-Workflow.
+
+Mit `npm ci` und `npm run build` entsteht `dist/firetage/` mit ausschließlich
+HTML, Kalender-JSON, iCalendar, Browser-Bündel und Bibliothekslizenz. Der Upload
+geht nach `s3://${BUNNY_STORAGE_ZONE}/firetage/`; private Entwicklungsdateien,
+Tests, Lore-Quellen und `node_modules` werden nicht veröffentlicht. `--delete`
+wird bewusst nicht verwendet; andere Routen bleiben unberührt.
+
+Für die erzeugte Ausgabe lokal starten:
+
+```powershell
+python -m http.server 8087 --bind 127.0.0.1 --directory dist
+```
+
+Website: <http://127.0.0.1:8087/firetage/>
+
+Zum Rückgängigmachen einer Veröffentlichung den letzten funktionierenden Commit
+erneut über die Action bauen und veröffentlichen. Dies überschreibt die fünf
+Website-Dateien unter `firetage/`, ohne den Bucket zu löschen. Frühere zusätzliche
+Dateien werden nicht automatisch entfernt. Die lokalen Zusatzfelder lassen sich
+getrennt von den Sachangaben zurücknehmen. Keine Container oder Hostdienste
+müssen für diese statische Website neu gestartet werden.
+
+[Betriebsentscheidung](docs/decisions.md).
 
 ## iCalendar-Export
 
@@ -87,7 +167,7 @@ Im Repository-Verzeichnis mit Python 3:
 python -m http.server 8087 --bind 127.0.0.1
 ```
 
-Website: http://127.0.0.1:8087/apps/
+Website: <http://127.0.0.1:8087/apps/>
 
 Zum Veröffentlichen das Repository auf einem statischen Webserver ablegen
 und `/apps/` öffnen. Kein Backend und kein Build erforderlich. HTML und JSON
@@ -113,7 +193,10 @@ npm test
 Für einen anderen Webserver `CALENDAR_URL` auf die vollständige Kalender-URL
 setzen. Die Tests prüfen Heute-Fokus, 2222, Jahreswechsel, Schaltjahre,
 Tastaturnavigation, mobile Darstellung, neue Einträge ohne Quellenlinks und
-Ladefehler. Datenprüfungen kontrollieren Vollständigkeit der Datumsschlüssel,
+Ladefehler sowie getrennte Moderationsdetails auf Desktop und Mobilgeräten.
+Für die erzeugte Ausgabe `CALENDAR_URL=http://127.0.0.1:8087/firetage/` verwenden.
+Datenprüfungen kontrollieren vollständige, reproduzierbare Moderationsfelder,
+Gedenktag-Schutzregeln, Vollständigkeit der Datumsschlüssel,
 Metadaten, Pflichtfelder, Dubletten, Recherchebelege und bekannte Ausschlüsse.
 `npm run test:data` benötigt keinen Webserver oder Browser.
 Zusätzliche Prüfungen decken feste Feiertage, bekannte Ostertermine,
