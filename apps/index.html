@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#196449">
+  <title>Aktionstage | Monatskalender</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
+    :root { --paper: #f6f7f5; --ink: #202923; --muted: #647168; --line: #dce3dd; --green: #196449; --light: #e9f3ed; --red: #b84542; }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--paper); font: 14px 'DM Sans', sans-serif; letter-spacing: 0; }
+    button, input, select { font: inherit; color: inherit; }
+    button, select { cursor: pointer; }
+    button { border: 1px solid var(--line); background: white; border-radius: 6px; }
+    button:hover { background: var(--light); }
+    :focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
+    header { background: white; border-bottom: 1px solid var(--line); }
+    .masthead { max-width: 1600px; margin: auto; padding: 24px 32px; display: flex; align-items: center; gap: 16px; }
+    .brand-mark { background: var(--green); color: white; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 6px; font: 800 22px 'Manrope', sans-serif; }
+    h1 { font: 800 25px 'Manrope', sans-serif; margin: 0; }
+    .subtitle { color: var(--muted); margin: 4px 0 0; }
+    .today-label { margin-left: auto; color: var(--green); font-weight: 600; text-align: right; }
+    main { max-width: 1600px; margin: auto; padding: 28px 32px 40px; }
+    .toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 22px; }
+    h2 { font: 800 26px 'Manrope', sans-serif; margin: 0; }
+    .month-summary { color: var(--muted); margin: 5px 0 0; }
+    .navigation { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+    .icon-button { width: 40px; height: 40px; font-size: 24px; }
+    .today-button { height: 40px; padding: 0 16px; color: var(--green); font-weight: 700; }
+    select, input { height: 40px; border: 1px solid var(--line); border-radius: 6px; background: white; padding: 0 10px; }
+    input { width: 90px; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 28px; align-items: start; }
+    .calendar { background: white; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+    .weekdays, .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .weekdays { border-bottom: 1px solid var(--line); background: #f0f3f0; }
+    .weekdays span { padding: 13px 12px; font-size: 12px; font-weight: 700; color: var(--muted); }
+    .weekdays span:nth-last-child(-n+2) { color: var(--red); }
+    .day, .empty { min-height: 140px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); border-radius: 0; }
+    .day:nth-child(7n), .empty:nth-child(7n) { border-right: 0; }
+    .day { position: relative; text-align: left; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .empty { background: #fafbf9; }
+    .day.selected { background: var(--light); box-shadow: inset 0 0 0 2px var(--green); }
+    .day-number { display: inline-grid; place-items: center; width: 28px; height: 28px; font-weight: 700; align-self: start; border-radius: 50%; flex-shrink: 0; }
+    .day.today .day-number { background: var(--green); color: white; }
+    .day.weekend:not(.today) .day-number { color: var(--red); }
+    .day-title { font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+    .day-title + .day-title { color: var(--muted); }
+    .more { color: var(--green); font-size: 11px; font-weight: 700; margin-top: auto; }
+    .detail { padding-top: 3px; min-width: 0; }
+    .eyebrow { text-transform: uppercase; color: var(--green); font-size: 11px; font-weight: 700; letter-spacing: 0; margin: 0 0 8px; }
+    .detail h2 { font-size: 22px; }
+    .detail-date { color: var(--muted); margin: 7px 0 24px; }
+    .event { border-top: 1px solid var(--line); padding: 20px 0; }
+    .event h3 { font: 700 17px/1.4 'Manrope', sans-serif; margin: 0 0 9px; overflow-wrap: anywhere; }
+    .event p { line-height: 1.65; margin: 8px 0; }
+    .event .metadata { color: var(--muted); font-size: 12px; }
+    .event a { color: var(--green); font-size: 12px; text-underline-offset: 3px; margin-right: 12px; display: inline-block; }
+    footer { display: flex; flex-wrap: wrap; gap: 12px 24px; color: var(--muted); font-size: 12px; margin-top: 22px; }
+    .legend { display: flex; align-items: center; gap: 7px; }
+    .dot { width: 8px; height: 8px; background: var(--green); border-radius: 50%; }
+    .status { padding: 24px 0; color: var(--red); }
+    [hidden] { display: none !important; }
+    @media (min-width: 1200px) { .day { min-height: 152px; } }
+    @media (max-width: 1000px) { .layout { grid-template-columns: minmax(0, 1fr); } .events { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; } .detail { margin-top: 4px; } }
+    @media (max-width: 600px) {
+      .masthead { padding: 18px 16px; gap: 12px; } h1 { font-size: 22px; } .subtitle { font-size: 12px; } .today-label { display: none; }
+      main { padding: 22px 12px; } h2 { font-size: 24px; } .toolbar { gap: 16px; } .navigation { margin-left: 0; width: 100%; gap: 6px; } select { min-width: 0; flex: 1; width: 96px; } input { width: 76px; } .today-button { padding: 0 10px; }
+      .day, .empty { min-height: 88px; } .day { padding: 5px; gap: 5px; } .day-title { display: none; } .day-number { width: 26px; height: 26px; } .more { font-size: 10px; } .weekdays span { padding: 11px 5px; text-align: center; }
+      .events { grid-template-columns: minmax(0, 1fr); } .layout { gap: 24px; }
+    }
+    @media (prefers-reduced-motion: no-preference) { .detail { animation: appear .25s ease-out; } @keyframes appear { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } } }
+  </style>
+</head>
+<body>
+  <header><div class="masthead"><div class="brand-mark" aria-hidden="true">A.</div><div><h1>Aktionstage</h1><p class="subtitle">Feiertage, Gedenktage &amp; kleine Anlässe</p></div><div class="today-label" id="today-label"></div></div></header>
+  <main>
+    <div class="toolbar">
+      <div><h2 id="month-heading"></h2><p class="month-summary" id="month-summary" aria-live="polite"></p></div>
+      <nav class="navigation" aria-label="Monatsnavigation">
+        <button class="icon-button" id="previous" aria-label="Vorheriger Monat" title="Vorheriger Monat">&#8249;</button>
+        <button class="today-button" id="today" title="Zum heutigen Tag">Heute</button>
+        <button class="icon-button" id="next" aria-label="Nächster Monat" title="Nächster Monat">&#8250;</button>
+        <select id="month" aria-label="Monat"></select>
+        <input id="year" type="number" min="1" max="9999" step="1" aria-label="Jahr">
+      </nav>
+    </div>
+    <p class="status" id="status" role="alert">Aktionstage werden geladen …</p>
+    <div class="layout" id="layout" hidden>
+      <section class="calendar" aria-labelledby="month-heading">
+        <div class="weekdays" aria-hidden="true"><span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span>Sa</span><span>So</span></div>
+        <div class="days" id="days"></div>
+      </section>
+      <section class="detail" aria-label="Aktionstage des ausgewählten Tages" aria-live="polite">
+        <p class="eyebrow" id="selection-label"></p><h2 id="detail-heading"></h2><p class="detail-date" id="detail-date"></p><div class="events" id="events"></div>
+      </section>
+    </div>
+    <footer><span class="legend"><span class="dot"></span>Heute</span><span id="total"></span><span>Jährlich wiederkehrend · 29. Februar nur in Schaltjahren</span></footer>
+  </main>
+  <script src="./feiertage.js"></script>
+  <script>
+    const months = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+    const today = new Date();
+    let year = today.getFullYear();
+    let month = today.getMonth();
+    let selectedDay = today.getDate();
+    let eventMap = new Map();
+    let holidayMap = new Map();
+    let holidayYear;
+    let fixedEventCount = 0;
+    let leapDayEventCount = 0;
+    const element = id => document.getElementById(id);
+    const makeDate = (dateYear, dateMonth, dateDay) => {
+      const date = new Date(0);
+      date.setFullYear(dateYear, dateMonth, dateDay);
+      date.setHours(12, 0, 0, 0);
+      return date;
+    };
+    const daysInMonth = () => makeDate(year, month + 1, 0).getDate();
+    const eventsFor = day => {
+      const key = `${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      const priority = event => /Feiertag|Religiös|Kulturelles/.test(event.einordnung) || event.titel === 'Silvester' ? 0 : 1;
+      return [...(holidayMap.get(key) || []), ...(eventMap.get(key) || [])]
+        .sort((left, right) => priority(left) - priority(right));
+    };
+    const isToday = day => year === today.getFullYear() && month === today.getMonth() && day === today.getDate();
+    const textNode = (tag, text, className) => {
+      const node = document.createElement(tag);
+      node.textContent = text;
+      if (className) node.className = className;
+      return node;
+    };
+    months.forEach((name, index) => {
+      const option = textNode('option', name);
+      option.value = index;
+      element('month').append(option);
+    });
+    element('today-label').textContent = today.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+    function renderDetails() {
+      const date = makeDate(year, month, selectedDay);
+      element('selection-label').textContent = isToday(selectedDay) ? 'Heute' : 'Ausgewählter Tag';
+      element('detail-heading').textContent = date.toLocaleDateString('de-DE', { weekday: 'long' });
+      element('detail-date').textContent = date.toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
+      const container = element('events');
+      container.replaceChildren();
+      const events = eventsFor(selectedDay);
+      events.forEach(event => {
+        const article = document.createElement('article');
+        article.className = 'event';
+        article.append(textNode('h3', event.titel), textNode('p', event.beschreibung), textNode('p', `${event.einordnung} · ${event.geltungsbereich}`, 'metadata'));
+        container.append(article);
+      });
+      if (!events.length) container.append(textNode('p', 'Keine Aktionstage für diesen Tag hinterlegt.'));
+    }
+    function selectDay(day) {
+      selectedDay = day;
+      element('days').querySelectorAll('.day').forEach(button => {
+        const selected = Number(button.dataset.day) === day;
+        button.classList.toggle('selected', selected);
+        button.setAttribute('aria-pressed', String(selected));
+        button.tabIndex = selected ? 0 : -1;
+      });
+      renderDetails();
+    }
+    function render(focusDay = false) {
+      if (holidayYear !== year) {
+        holidayMap = Feiertage.holidaysForYear(year);
+        holidayYear = year;
+        const movingEventCount = [...holidayMap.values()].reduce((total, events) => total + events.length, 0);
+        const fixedYearCount = fixedEventCount - (makeDate(year, 1, 29).getMonth() === 1 ? 0 : leapDayEventCount);
+        element('total').textContent = `${fixedYearCount + movingEventCount} Anlässe im Jahr ${year}`;
+      }
+      selectedDay = Math.min(selectedDay, daysInMonth());
+      element('month-heading').textContent = `${months[month]} ${year}`;
+      element('month').value = month;
+      element('year').value = year;
+      element('previous').disabled = year === 1 && month === 0;
+      element('next').disabled = year === 9999 && month === 11;
+      const container = element('days');
+      container.replaceChildren();
+      const offset = (makeDate(year, month, 1).getDay() + 6) % 7;
+      for (let blank = 0; blank < offset; blank++) container.append(textNode('div', '', 'empty'));
+      let eventCount = 0;
+      for (let day = 1; day <= daysInMonth(); day++) {
+        const events = eventsFor(day);
+        eventCount += events.length;
+        const button = document.createElement('button');
+        button.className = `day${isToday(day) ? ' today' : ''}${(offset + day - 1) % 7 >= 5 ? ' weekend' : ''}`;
+        button.dataset.day = day;
+        button.setAttribute('aria-label', `${day}. ${months[month]} ${year}, ${events.length} Anlässe${isToday(day) ? ', heute' : ''}`);
+        if (isToday(day)) button.setAttribute('aria-current', 'date');
+        button.append(textNode('span', day, 'day-number'));
+        events.slice(0, 2).forEach(event => button.append(textNode('span', event.titel, 'day-title')));
+        const count = textNode('span', `${events.length} Anlässe`, 'more');
+        button.append(count);
+        button.addEventListener('click', () => selectDay(day));
+        button.addEventListener('keydown', keyboardEvent => {
+          const movement = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[keyboardEvent.key];
+          if (movement === undefined) return;
+          keyboardEvent.preventDefault();
+          const nextDate = makeDate(year, month, day + movement);
+          if (nextDate.getFullYear() < 1 || nextDate.getFullYear() > 9999) return;
+          year = nextDate.getFullYear(); month = nextDate.getMonth(); selectedDay = nextDate.getDate();
+          render(true);
+        });
+        container.append(button);
+      }
+      const trailing = (7 - container.children.length % 7) % 7;
+      for (let blank = 0; blank < trailing; blank++) container.append(textNode('div', '', 'empty'));
+      element('month-summary').textContent = `${daysInMonth()} Tage · ${eventCount} Anlässe`;
+      selectDay(selectedDay);
+      if (focusDay) container.querySelector('.selected').focus({ preventScroll: true });
+    }
+    function navigate(delta) {
+      const date = makeDate(year, month + delta, 1);
+      if (date.getFullYear() < 1 || date.getFullYear() > 9999) return;
+      year = date.getFullYear(); month = date.getMonth();
+      render();
+    }
+    element('previous').addEventListener('click', () => navigate(-1));
+    element('next').addEventListener('click', () => navigate(1));
+    element('today').addEventListener('click', () => {
+      year = today.getFullYear(); month = today.getMonth(); selectedDay = today.getDate(); render(true);
+    });
+    element('month').addEventListener('change', event => { month = Number(event.target.value); render(); });
+    element('year').addEventListener('change', event => {
+      const value = Number(event.target.value);
+      if (!Number.isInteger(value) || value < 1 || value > 9999) { event.target.value = year; return; }
+      year = value; render();
+    });
+    async function load() {
+      try {
+        const response = await fetch('../aktionstage.json');
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+        eventMap = new Map(data.tage.map(day => [day.datum, day.ereignisse]));
+        fixedEventCount = data.tage.reduce((total, day) => total + day.ereignisse.length, 0);
+        leapDayEventCount = eventMap.get('02-29')?.length || 0;
+        element('status').hidden = true;
+        element('layout').hidden = false;
+        render(true);
+      } catch (error) {
+        element('status').hidden = false;
+        element('layout').hidden = true;
+        element('status').textContent = 'Die Aktionstage konnten nicht geladen werden. Bitte die Seite über einen Webserver öffnen und erneut laden.';
+        console.error(error);
+      }
+    }
+    load();
+  </script>
+</body>
+</html>

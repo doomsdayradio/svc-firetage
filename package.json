@@ -1,0 +1,19 @@
+{
+  "name": "svc-firetage",
+  "private": true,
+  "scripts": {
+    "export:ical": "node scripts/export-ical.cjs",
+    "build:feiertage": "esbuild apps/feiertage.cjs --bundle --format=iife --global-name=Feiertage --minify --legal-comments=linked --outfile=apps/feiertage.js && node -e \"require('node:fs').copyFileSync('node_modules/date-easter/LICENSE', 'apps/date-easter.LICENSE')\"",
+    "test": "npm run test:data && npm run test:calendar",
+    "test:data": "node --test tests/data.test.cjs",
+    "test:calendar": "playwright test tests/calendar.spec.cjs --workers=1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.0",
+    "esbuild": "^0.28.2"
+  },
+  "dependencies": {
+    "date-easter": "^1.0.3",
+    "ical.js": "^2.2.1"
+  }
+}
