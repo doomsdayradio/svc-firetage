@@ -13,9 +13,9 @@ permissions:
   contents: read
 
 env:
-  BUNNY_STORAGE_ENDPOINT: ${{ vars.BUNNY_STORAGE_ENDPOINT }}
-  BUNNY_STORAGE_ZONE: ${{ vars.BUNNY_STORAGE_ZONE }}
-  BUNNY_STORAGE_PASSWORD: ${{ secrets.BUNNY_STORAGE_PASSWORD }}
+  BUNNY_STORAGE_ENDPOINT: ${{ secrets.WEBSITE_S3_ENDPOINT_URL }}
+  BUNNY_STORAGE_ZONE: ${{ secrets.WEBSITE_S3_ZONE_NAME }}
+  BUNNY_STORAGE_PASSWORD: ${{ secrets.WEBSITE_S3_PW }}
   BUNNY_PATH: firetage
 
 jobs:
@@ -92,8 +92,8 @@ jobs:
 
       - name: Website über Bunny S3 hochladen
         env:
-          AWS_ACCESS_KEY_ID: ${{ vars.BUNNY_STORAGE_ZONE }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.BUNNY_STORAGE_PASSWORD }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.WEBSITE_S3_ZONE_NAME }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.WEBSITE_S3_PW }}
           AWS_DEFAULT_REGION: de
         shell: bash
         run: |

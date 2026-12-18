@@ -77,9 +77,11 @@ Browserprüfung und anschließend `aws s3 sync`.
 
 Erforderliche GitHub-Konfiguration im **svc-firetage-Repository**:
 
-- Variable `BUNNY_STORAGE_ENDPOINT`: vorhandener S3-Endpunkt.
-- Variable `BUNNY_STORAGE_ZONE`: vorhandene Storage-Zone, zugleich Access-Key-ID.
-- Secret `BUNNY_STORAGE_PASSWORD`: Passwort der Storage-Zone.
+- Secret `WEBSITE_S3_ENDPOINT_URL`: S3-Endpunkt der Website-Zone.
+- Secret `WEBSITE_S3_ZONE_NAME`: Storage-Zone, zugleich Access-Key-ID.
+- Secret `WEBSITE_S3_PW`: Passwort der Storage-Zone.
+
+Das sind dieselben Secrets wie im Sendeplan-, Map- und News666-Workflow.
 - Optional `BUNNY_PULL_ZONE_ID` (Variable) und `BUNNY_API_KEY` (Secret) für die
   Cache-Leerung der gesamten Pull-Zone, wie im bestehenden Site-Workflow.
 
