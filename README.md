@@ -199,6 +199,9 @@ Die Lizenz der Osterbibliothek liegt in [apps/date-easter.LICENSE](apps/date-eas
 
 ## Tests
 
+GitHub Actions runs the unit and browser tests for pull requests targeting `main`
+and pushes to `main`.
+
 Bei laufendem lokalen Webserver, mit Node.js:
 
 ```powershell
